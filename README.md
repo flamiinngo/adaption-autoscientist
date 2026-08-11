@@ -14,11 +14,13 @@ Categories entered: **Agriculture** and **Science**.
 | **Agriculture** | Llama-3.3-70B-Instruct | 19 | **82** | **+63** |
 | Agriculture (repeat) | Llama-3.3-70B-Instruct | 29 | 71 | +42 |
 | Agriculture (repeat) | Llama-3.3-70B-Instruct | 28 | 72 | +44 |
-| **Science** | Mixtral-8x7B-Instruct | 40 | **60** | **+20** |
+| **Science** | Mixtral-8x7B-Instruct | 37 | **63** | **+26** |
+| Science (repeat) | Mixtral-8x7B-Instruct | 40 | 60 | +20 |
 
 Scores are win rates on Adaption Labs' held-out category benchmarks — question sets we never
 saw, where the adapted model and its own base model answer the same questions and the better
-answer takes the round. Reproduced three times in agriculture, so the effect is not a lucky draw.
+answer takes the round. **Both categories reproduce**: agriculture three times, science twice.
+Neither is a lucky draw.
 
 ## The finding
 
@@ -34,7 +36,7 @@ We did not deduce this. We paid for it, one failed run at a time.
 |  | Long answers | Short answers |
 |---|---|---|
 | **Little room to improve** (HR, law) | −33, −15, −10 | −26, +1 |
-| **Room to improve** (farming, chemistry) | −10, +20 | **+63, +44, +42** |
+| **Room to improve** (farming, chemistry) | −10, +26, +20 | **+63, +44, +42** |
 
 The bottom-right cell is the only one that wins, and every run in it wins.
 
@@ -54,6 +56,7 @@ Full table with notes: [`results/all_runs.csv`](results/all_runs.csv)
 | 8 | Agriculture | Llama-3.3-70B | short | 29 | 71 | +42 | reproduced |
 | 9 | Agriculture | Llama-3.3-70B | short | 28 | 72 | +44 | reproduced |
 | 10 | Science (chemistry) | Mixtral-8x7B | long | 40 | 60 | +20 | won |
+| 11 | Science (chemistry) | Mixtral-8x7B | long | 37 | **63** | **+26** | reproduced |
 
 Two further HR attempts are omitted because they never produced a held-out score.
 
@@ -107,7 +110,7 @@ docs/                screenshots and an illustrated explainer
 ### The science datasets are a controlled pair
 
 [`science_explanatory.csv`](datasets/science/science_explanatory.csv) — 2,472 rows, median
-answer **113 words**. This is what scored 60–40.
+answer **113 words**. This is what scored 63–37, and 60–40 on an earlier run.
 
 [`science_concise.csv`](datasets/science/science_concise.csv) — 448 rows, median answer
 **26 words**, median prompt **10 words**. Same source material, reshaped toward the profile that
