@@ -12,8 +12,8 @@ Categories entered: **Agriculture** and **Science**.
 | Domain | Base model | Base | Adapted | Margin |
 |---|---|---:|---:|---:|
 | **Agriculture** | Llama-3.3-70B-Instruct | 19 | **82** | **+63** |
-| Agriculture (repeat) | Llama-3.3-70B-Instruct | 28 | 72 | +44 |
 | Agriculture (repeat) | Llama-3.3-70B-Instruct | 29 | 71 | +42 |
+| Agriculture (repeat) | Llama-3.3-70B-Instruct | 28 | 72 | +44 |
 | **Science** | Mixtral-8x7B-Instruct | 40 | **60** | **+20** |
 
 Scores are win rates on Adaption Labs' held-out category benchmarks — question sets we never
@@ -33,7 +33,7 @@ We did not deduce this. We paid for it, one failed run at a time.
 
 |  | Long answers | Short answers |
 |---|---|---|
-| **Base already strong** (HR, law) | −33, −16, −10 | −26, +1 |
+| **Base already strong** (HR, law) | −33, −15, −10 | −26, +1 |
 | **Base weak** (farming, chemistry) | −10, +20 | **+63, +44, +42** |
 
 The bottom-right cell is the only one that wins, and every run in it wins.
@@ -44,15 +44,15 @@ Full table with notes: [`results/all_runs.csv`](results/all_runs.csv)
 
 | # | Domain | Base model | Answers | Base | Adapted | Margin | Verdict |
 |---:|---|---|---|---:|---:|---:|---|
-| 1 | HR | gpt-oss-120B | long | 66 | 33 | −33 | lost |
+| 1 | HR | gpt-oss-120B | long | 65 | 32 | −33 | lost |
 | 2 | HR | Qwen3.5-0.8B | long | 55 | 45 | −10 | lost |
-| 3 | HR | Qwen3.5-0.8B | long | 58 | 42 | −16 | lost |
+| 3 | HR | Qwen3.5-0.8B | long | 58 | 43 | −15 | lost |
 | 4 | HR | Qwen3.5-0.8B | **short** | 63 | 37 | −26 | **hypothesis refuted** |
 | 5 | Employment law | Mistral-7B | short | 50 | 51 | +1 | dead heat |
 | 6 | Agriculture | Llama-3.2-3B | long | 55 | 45 | −10 | lost |
 | 7 | **Agriculture** | **Llama-3.3-70B** | **short** | 19 | **82** | **+63** | **won** |
-| 8 | Agriculture | Llama-3.3-70B | short | 28 | 72 | +44 | reproduced |
-| 9 | Agriculture | Llama-3.3-70B | short | 29 | 71 | +42 | reproduced |
+| 8 | Agriculture | Llama-3.3-70B | short | 29 | 71 | +42 | reproduced |
+| 9 | Agriculture | Llama-3.3-70B | short | 28 | 72 | +44 | reproduced |
 | 10 | Science (chemistry) | Mixtral-8x7B | long | 40 | 60 | +20 | won |
 
 Two further HR attempts are omitted because they never produced a held-out score.
