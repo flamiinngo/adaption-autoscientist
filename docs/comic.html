@@ -1,0 +1,873 @@
+<title>The Robot Who Knew Everything — A Playable Guide to AutoScientist</title>
+
+<style>
+  :root{
+    --ground:#e8e4d9; --ground-2:#dcd7c8;
+    --shell-text:#26221b; --shell-muted:#5c554a; --shell-line:rgba(38,34,27,.2);
+    --paper:#FFF9EC; --ink:#17150F;
+    --sky:#5BC0EB; --sun:#FDE74C; --grass:#4CB944;
+    --tomato:#F4573B; --pink:#F58FB0; --steel:#9BB7C4; --steel-dk:#6E8E9E;
+    --violet:#9B6BD6;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --ground:#15141b; --ground-2:#1e1c26;
+      --shell-text:#EDEAE2; --shell-muted:#A49C90; --shell-line:rgba(237,234,226,.18);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#15141b; --ground-2:#1e1c26;
+    --shell-text:#EDEAE2; --shell-muted:#A49C90; --shell-line:rgba(237,234,226,.18);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--ground);color:var(--shell-text);
+    font-family:"Comic Sans MS","Chalkboard SE","Comic Neue",ui-rounded,"Segoe UI",system-ui,sans-serif;
+    line-height:1.5;overflow-x:hidden;
+  }
+  .sheet{width:min(100% - 1.5rem, 62rem);margin-inline:auto;padding-block:1.25rem 4rem}
+
+  /* ══ progress HUD ══ */
+  .hud{
+    position:sticky;top:0;z-index:60;
+    display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;
+    background:var(--ink);color:var(--paper);
+    border:4px solid var(--ink);border-radius:3px;
+    padding:.5rem .75rem;margin-bottom:1rem;
+    box-shadow:0 4px 0 rgba(0,0,0,.3);
+  }
+  .hud .badge{
+    font-family:"Arial Black",Impact,sans-serif;font-size:.72rem;letter-spacing:.06em;
+    background:var(--sun);color:var(--ink);padding:.25em .5em;text-transform:uppercase;
+  }
+  .hud .track{flex:1;min-width:8rem;height:.65rem;background:#3a352a;border-radius:99px;overflow:hidden}
+  .hud .track i{display:block;height:100%;width:0;background:var(--grass);transition:width .5s ease}
+  .hud .found{font-size:.8rem}
+  .hud .found b{color:var(--sun)}
+  .hud button{
+    font-family:inherit;font-size:.78rem;cursor:pointer;
+    background:transparent;color:var(--paper);border:2px solid var(--paper);
+    padding:.28em .6em;border-radius:3px;
+  }
+  .hud button:hover{background:var(--paper);color:var(--ink)}
+  .hud button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+  /* ══ masthead ══ */
+  .masthead{text-align:center;padding:1rem 0 .25rem}
+  .masthead .issue{font-size:.72rem;letter-spacing:.26em;text-transform:uppercase;color:var(--shell-muted);margin-bottom:.6rem}
+  .masthead h1{
+    font-family:"Arial Black","Haettenschweiler",Impact,sans-serif;
+    font-size:clamp(1.8rem,6.6vw,3.7rem);line-height:.95;margin:0;
+    letter-spacing:-.02em;text-transform:uppercase;text-wrap:balance;
+    color:var(--shell-text);text-shadow:3px 3px 0 var(--sun);
+  }
+  .masthead .sub{font-size:clamp(.92rem,2.4vw,1.12rem);color:var(--shell-muted);
+                 margin-top:.7rem;max-width:36rem;margin-inline:auto}
+  .hint{
+    display:inline-block;margin-top:.9rem;background:var(--sun);color:var(--ink);
+    border:3px solid var(--ink);padding:.4rem .75rem;font-size:.85rem;
+    transform:rotate(-1.2deg);
+  }
+
+  /* ══ chapter rule ══ */
+  .chapter{
+    grid-column:1 / -1;display:flex;align-items:center;gap:.75rem;
+    margin:1.5rem 0 .25rem;color:var(--shell-text);
+  }
+  .chapter span{
+    font-family:"Arial Black",Impact,sans-serif;text-transform:uppercase;
+    font-size:clamp(.9rem,2.8vw,1.25rem);letter-spacing:.02em;
+    background:var(--ink);color:var(--paper);padding:.25em .6em;
+  }
+  .chapter i{flex:1;height:4px;background:var(--ink);opacity:.35}
+
+  /* ══ comic grid ══ */
+  .strip{display:grid;grid-template-columns:1fr;gap:.875rem}
+  @media (min-width:44rem){.strip{grid-template-columns:1fr 1fr;gap:1rem}.wide{grid-column:1 / -1}}
+
+  .panel{
+    container-type:inline-size;position:relative;background:var(--paper);
+    border:4px solid var(--ink);border-radius:3px;overflow:hidden;
+    box-shadow:0 5px 0 rgba(0,0,0,.22);aspect-ratio:4/3;color:var(--ink);
+  }
+  .panel.short{aspect-ratio:16/7}
+  .panel svg.scene{position:absolute;inset:0;width:100%;height:100%}
+  .panel::after{
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.15;
+    background-image:radial-gradient(circle at 1px 1px, rgba(23,21,15,.55) 1px, transparent 1.6px);
+    background-size:7px 7px;
+  }
+  .num{
+    position:absolute;top:0;left:0;z-index:6;background:var(--ink);color:var(--paper);
+    font-family:"Arial Black",Impact,sans-serif;font-size:clamp(10px,3cqi,14px);
+    padding:.2em .55em;letter-spacing:.06em;
+  }
+
+  /* ══ bubbles ══ */
+  .bub{
+    position:absolute;z-index:4;background:#fff;color:var(--ink);
+    border:3px solid var(--ink);border-radius:1.1em;padding:.55em .8em;
+    font-size:clamp(10px,3.4cqi,15px);line-height:1.35;max-width:52%;
+    box-shadow:2px 2px 0 rgba(23,21,15,.25);
+  }
+  .bub::after,.bub::before{content:"";position:absolute;width:0;height:0;border-style:solid}
+  .bub.tl::before{bottom:-16px;left:18%;border-width:16px 12px 0 0;border-color:var(--ink) transparent transparent transparent}
+  .bub.tl::after{bottom:-11px;left:19.5%;border-width:11px 8px 0 0;border-color:#fff transparent transparent transparent}
+  .bub.tr::before{bottom:-16px;right:18%;border-width:16px 0 0 12px;border-color:var(--ink) transparent transparent transparent}
+  .bub.tr::after{bottom:-11px;right:19.5%;border-width:11px 0 0 8px;border-color:#fff transparent transparent transparent}
+  .bub.think::before,.bub.think::after{display:none}
+  .bub.robot{background:#EAF6FC} .bub.robot::after{border-top-color:#EAF6FC}
+  .bub.flam{background:#FFEFF5} .bub.flam::after{border-top-color:#FFEFF5}
+  .bub.wall{font-size:clamp(6px,2cqi,10px);line-height:1.25;max-width:60%}
+
+  .cap{
+    position:absolute;z-index:4;background:var(--sun);color:var(--ink);
+    border:3px solid var(--ink);padding:.45em .7em;
+    font-size:clamp(9px,3cqi,13px);line-height:1.3;max-width:66%;
+  }
+  .cap.bl{left:0;bottom:0;border-left:0;border-bottom:0}
+  .cap.brt{right:0;bottom:0;border-right:0;border-bottom:0}
+
+  .sfx{
+    position:absolute;z-index:5;font-family:"Arial Black",Impact,sans-serif;
+    text-transform:uppercase;font-size:clamp(20px,10cqi,58px);line-height:.85;
+    color:var(--sun);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;
+    transform:rotate(-9deg);
+  }
+
+  /* ══ HIDDEN HOTSPOTS ══ */
+  .spot{
+    position:absolute;z-index:7;border:0;padding:0;cursor:pointer;
+    background:rgba(253,231,76,0);border-radius:50%;
+    width:14%;aspect-ratio:1;
+    transition:background .2s ease,transform .2s ease;
+  }
+  .spot::after{
+    content:"?";position:absolute;inset:0;display:grid;place-items:center;
+    font-family:"Arial Black",Impact,sans-serif;font-size:clamp(11px,4cqi,20px);
+    color:var(--ink);opacity:0;transition:opacity .2s ease;
+  }
+  .spot:hover,.spot:focus-visible{
+    background:rgba(253,231,76,.75);
+    box-shadow:0 0 0 3px var(--ink) inset;transform:scale(1.08);
+  }
+  .spot:hover::after,.spot:focus-visible::after{opacity:1}
+  .spot:focus-visible{outline:3px solid var(--tomato);outline-offset:3px}
+  .spot.got{background:rgba(76,185,68,.55);box-shadow:0 0 0 3px var(--ink) inset;cursor:default}
+  .spot.got::after{content:"\2713";opacity:1}
+  .hunting .spot{background:rgba(253,231,76,.45);box-shadow:0 0 0 3px var(--ink) inset}
+  .hunting .spot.got{background:rgba(76,185,68,.55)}
+
+  /* ══ discovery popup ══ */
+  .pop{
+    position:fixed;z-index:100;left:50%;bottom:1.25rem;transform:translateX(-50%) translateY(140%);
+    width:min(100% - 2rem, 30rem);
+    background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:4px;
+    box-shadow:0 8px 0 rgba(0,0,0,.35);padding:1rem;
+    transition:transform .35s cubic-bezier(.2,.9,.3,1);
+  }
+  .pop.show{transform:translateX(-50%) translateY(0)}
+  .pop .k{
+    font-family:"Arial Black",Impact,sans-serif;text-transform:uppercase;
+    font-size:.75rem;letter-spacing:.12em;color:#7a7263;margin-bottom:.2rem;
+  }
+  .pop h4{margin:0 0 .35rem;font-size:1.05rem}
+  .pop p{margin:0 0 .6rem;font-size:.88rem;line-height:1.45}
+  .pop a{
+    display:inline-block;background:var(--sky);color:var(--ink);
+    border:3px solid var(--ink);padding:.35rem .7rem;text-decoration:none;font-size:.85rem;
+  }
+  .pop a:hover{background:var(--sun)}
+  .pop a:focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
+  .pop .x{
+    position:absolute;top:-14px;right:-14px;width:32px;height:32px;border-radius:50%;
+    background:var(--tomato);color:#fff;border:3px solid var(--ink);cursor:pointer;
+    font-family:"Arial Black",Impact,sans-serif;font-size:.9rem;line-height:1;
+  }
+  .pop .x:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+  /* ══ notebook ══ */
+  .notebook{
+    background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:3px;
+    box-shadow:0 5px 0 rgba(0,0,0,.22);padding:clamp(1rem,3vw,1.5rem);margin-top:1rem;
+  }
+  .notebook h3{
+    font-family:"Arial Black",Impact,sans-serif;text-transform:uppercase;
+    font-size:clamp(1rem,3.4vw,1.4rem);margin:0 0 .3rem;
+  }
+  .notebook .nsub{font-size:.85rem;color:#5d564a;margin:0 0 1rem}
+  .nlist{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+  .nlist li{
+    display:grid;grid-template-columns:1.6rem 1fr auto;gap:.6rem;align-items:center;
+    border:3px solid var(--ink);padding:.5rem .7rem;background:#fff;font-size:.88rem;
+  }
+  .nlist li.locked{border-style:dashed;opacity:.5;background:transparent}
+  .nlist .tick{
+    font-family:"Arial Black",Impact,sans-serif;text-align:center;
+    background:var(--grass);color:#fff;border:2px solid var(--ink);font-size:.8rem;
+  }
+  .nlist li.locked .tick{background:transparent;color:#8d8577;border-style:dashed}
+  .nlist a{color:var(--ink);font-size:.8rem}
+
+  /* ══ choice ══ */
+  .box{
+    grid-column:1 / -1;background:var(--paper);color:var(--ink);
+    border:4px solid var(--ink);border-radius:3px;box-shadow:0 5px 0 rgba(0,0,0,.22);
+    padding:clamp(1rem,3vw,1.75rem);position:relative;
+  }
+  .box .lead{
+    font-family:"Arial Black",Impact,sans-serif;text-transform:uppercase;
+    font-size:clamp(1.05rem,3.8vw,1.8rem);line-height:1.03;text-align:center;margin:0 0 .3rem;
+  }
+  .box .lead-sub{text-align:center;font-size:.88rem;margin:0 0 1.2rem;color:#5d564a}
+
+  .piles{display:grid;grid-template-columns:1fr;gap:1rem}
+  @media (min-width:38rem){.piles{grid-template-columns:1fr 1fr}}
+  .pile{
+    display:block;width:100%;text-align:left;cursor:pointer;font-family:inherit;
+    font-size:1rem;color:var(--ink);background:#fff;border:4px solid var(--ink);
+    border-radius:3px;padding:1rem;box-shadow:0 4px 0 rgba(23,21,15,.3);
+    transition:transform .12s ease,box-shadow .12s ease;
+  }
+  .pile:hover{transform:translateY(-3px);box-shadow:0 7px 0 rgba(23,21,15,.3)}
+  .pile:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+  .pile[disabled]{cursor:default;opacity:.45}
+  .pile[disabled]:hover{transform:none}
+  .pile .grade{
+    display:inline-block;font-family:"Arial Black",Impact,sans-serif;font-size:1.4rem;
+    line-height:1;padding:.2em .4em;border:3px solid var(--ink);margin-bottom:.5rem;
+  }
+  .pile.fancy .grade{background:var(--sun)}
+  .pile.plain .grade{background:var(--steel)}
+  .pile h4{margin:.2rem 0 .35rem;font-size:1rem}
+  .pile p{margin:0;font-size:.86rem;color:#5d564a}
+  .pile .sample{margin-top:.6rem;padding:.55rem .65rem;background:#F4F1E6;
+                border:2px dashed #b9b1a0;font-size:.78rem;line-height:1.35}
+
+  .outcome{margin-top:1.15rem;border-top:4px dashed var(--ink);padding-top:1.15rem}
+  .outcome[hidden]{display:none}
+  .outcome .verdict{
+    font-family:"Arial Black",Impact,sans-serif;text-transform:uppercase;
+    font-size:clamp(1rem,3.4vw,1.5rem);line-height:1.05;margin:0 0 .5rem;
+  }
+  .outcome p{margin:0 0 .6rem;font-size:.92rem}
+  .again{
+    font-family:inherit;font-size:.82rem;cursor:pointer;background:transparent;
+    border:3px solid var(--ink);padding:.35rem .7rem;color:var(--ink);
+  }
+  .again:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+  /* ══ the machine (AutoScientist explainer) ══ */
+  .machine{display:grid;grid-template-columns:1fr;gap:.75rem;margin-top:1rem}
+  @media (min-width:52rem){.machine{grid-template-columns:repeat(4,1fr)}}
+  .cog{
+    background:#fff;border:4px solid var(--ink);padding:.9rem;position:relative;
+    box-shadow:0 4px 0 rgba(23,21,15,.28);
+  }
+  .cog .n{
+    font-family:"Arial Black",Impact,sans-serif;font-size:1.5rem;line-height:1;
+    background:var(--sky);border:3px solid var(--ink);display:inline-block;
+    padding:.1em .35em;margin-bottom:.5rem;
+  }
+  .cog h4{margin:0 0 .3rem;font-size:.98rem}
+  .cog p{margin:0;font-size:.85rem;color:#5d564a}
+
+  /* ══ test ══ */
+  .scoreline{display:grid;grid-template-columns:1fr auto 1fr;gap:.75rem;align-items:center}
+  .side{text-align:center}
+  .side .n{font-family:"Arial Black",Impact,sans-serif;
+           font-size:clamp(2rem,8vw,3.2rem);line-height:1;font-variant-numeric:tabular-nums}
+  .side .who{font-size:.78rem;color:#5d564a;margin-top:.2rem}
+  .side.old .n{color:#8d8577} .side.new .n{color:var(--grass)}
+  .vs{font-family:"Arial Black",Impact,sans-serif;font-size:.95rem;
+      border:3px solid var(--ink);padding:.2rem .45rem;background:#fff}
+  .crowd{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin:1rem 0 .5rem}
+  @media (max-width:40rem){.crowd{grid-template-columns:repeat(10,1fr)}}
+  .guy{width:100%;aspect-ratio:1;color:#b9b1a0;
+       transition:color .4s ease,transform .5s cubic-bezier(.2,.8,.25,1)}
+  .guy.moved{color:var(--grass);transform:translateY(-5px) scale(1.2)}
+  .say{background:#fff;border:3px solid var(--ink);border-radius:1em;
+       padding:.65rem .85rem;font-size:.92rem;margin:.7rem 0 1rem;min-height:3.4rem}
+  .go{
+    font-family:"Arial Black",Impact,sans-serif;text-transform:uppercase;font-size:.95rem;
+    cursor:pointer;background:var(--tomato);color:#fff;border:4px solid var(--ink);
+    padding:.55rem 1.1rem;box-shadow:0 4px 0 rgba(23,21,15,.35);
+  }
+  .go:disabled{opacity:.5;cursor:default}
+  .go:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+
+  /* ══ moral ══ */
+  .moral{
+    grid-column:1 / -1;background:var(--ink);color:var(--paper);
+    border:4px solid var(--ink);border-radius:3px;
+    padding:clamp(1.2rem,4vw,2.2rem);text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.22);
+  }
+  .moral .k{font-size:.7rem;letter-spacing:.26em;text-transform:uppercase;color:var(--sun);margin-bottom:.7rem}
+  .moral p{font-family:"Arial Black",Impact,sans-serif;text-transform:uppercase;
+           font-size:clamp(1.05rem,4vw,1.95rem);line-height:1.12;margin:0;text-wrap:balance}
+  .moral .g{color:var(--sun)}
+
+  /* ══ back matter ══ */
+  .backmatter{margin-top:1.75rem}
+  .bm-title{font-family:"Arial Black",Impact,sans-serif;text-transform:uppercase;
+            font-size:1.05rem;margin:0 0 .6rem}
+  .facts{background:var(--ground-2);border:2px solid var(--shell-line);border-radius:.5rem;overflow-x:auto}
+  table{border-collapse:collapse;width:100%;min-width:34rem;font-size:.85rem}
+  th,td{padding:.5rem .75rem;text-align:left;border-bottom:1px solid var(--shell-line)}
+  th{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--shell-muted)}
+  tbody tr:last-child td{border-bottom:0}
+  td.m{font-weight:700;font-variant-numeric:tabular-nums}
+  .up{color:#2f9e44} .down{color:#e03131} .flat{color:#b58900}
+
+  .links{display:grid;grid-template-columns:1fr;gap:.6rem;margin-top:1rem}
+  @media (min-width:40rem){.links{grid-template-columns:repeat(3,1fr)}}
+  .links a{
+    display:block;text-decoration:none;color:var(--shell-text);
+    border:2px solid var(--shell-line);border-radius:.5rem;padding:.7rem .85rem;
+    background:var(--ground-2);font-size:.88rem;
+  }
+  .links a:hover{border-color:var(--shell-text)}
+  .links a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+  .links a b{display:block;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;
+             color:var(--shell-muted);margin-bottom:.15rem;font-weight:400}
+  .smallprint{font-size:.78rem;color:var(--shell-muted);margin-top:1.1rem;line-height:1.6}
+
+  .reveal{opacity:0;transform:translateY(18px) rotate(-.4deg);
+          transition:opacity .55s ease,transform .55s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="bot" viewBox="0 0 120 150">
+      <path d="M60 16V6" stroke="#17150F" stroke-width="5"/>
+      <circle cx="60" cy="5" r="6" fill="#F4573B" stroke="#17150F" stroke-width="4"/>
+      <rect x="22" y="16" width="76" height="56" rx="12" fill="#9BB7C4" stroke="#17150F" stroke-width="5"/>
+      <rect x="33" y="28" width="54" height="32" rx="7" fill="#17150F"/>
+      <circle cx="48" cy="44" r="6" fill="#5BC0EB"/><circle cx="72" cy="44" r="6" fill="#5BC0EB"/>
+      <rect x="34" y="78" width="52" height="46" rx="9" fill="#6E8E9E" stroke="#17150F" stroke-width="5"/>
+      <rect x="46" y="90" width="28" height="18" rx="4" fill="#FDE74C" stroke="#17150F" stroke-width="4"/>
+      <path d="M34 88 14 104M86 88 106 104" stroke="#17150F" stroke-width="6" stroke-linecap="round"/>
+      <path d="M48 124v16M72 124v16" stroke="#17150F" stroke-width="6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="flam" viewBox="0 0 120 160">
+      <path d="M58 150v-40M70 150v-40" stroke="#17150F" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="62" cy="106" rx="34" ry="26" fill="#F58FB0" stroke="#17150F" stroke-width="5"/>
+      <path d="M40 92c-4 22 4 38 22 42-22 4-34-10-34-26 0-8 4-14 12-16Z" fill="#fff" stroke="#17150F" stroke-width="4"/>
+      <path d="M84 92c4 22-4 38-22 42 22 4 34-10 34-26 0-8-4-14-12-16Z" fill="#fff" stroke="#17150F" stroke-width="4"/>
+      <path d="M62 82C56 60 66 42 84 38" fill="none" stroke="#F58FB0" stroke-width="15" stroke-linecap="round"/>
+      <circle cx="88" cy="32" r="15" fill="#F58FB0" stroke="#17150F" stroke-width="4.5"/>
+      <path d="M101 27 118 33 101 39Z" fill="#FDE74C" stroke="#17150F" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="90" cy="28" r="6.5" fill="#fff" stroke="#17150F" stroke-width="3"/>
+      <circle cx="91" cy="28" r="2.6" fill="#17150F"/>
+      <path d="M74 22h28" stroke="#17150F" stroke-width="3.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="farmer" viewBox="0 0 110 150">
+      <ellipse cx="55" cy="34" rx="42" ry="9" fill="#FDE74C" stroke="#17150F" stroke-width="4.5"/>
+      <path d="M34 34c0-14 8-22 21-22s21 8 21 22Z" fill="#FDE74C" stroke="#17150F" stroke-width="4.5"/>
+      <circle cx="55" cy="52" r="17" fill="#F2C79A" stroke="#17150F" stroke-width="4.5"/>
+      <circle cx="49" cy="50" r="2.6" fill="#17150F"/><circle cx="62" cy="50" r="2.6" fill="#17150F"/>
+      <path d="M49 59c4 4 9 4 13 0" fill="none" stroke="#17150F" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M31 78c0-8 10-12 24-12s24 4 24 12v34H31Z" fill="#4CB944" stroke="#17150F" stroke-width="4.5"/>
+      <path d="M55 66v46M31 90h48" stroke="#17150F" stroke-width="3" opacity=".5"/>
+      <path d="M31 82 12 96M79 82l19 14" stroke="#17150F" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M42 112v30M68 112v30" stroke="#17150F" stroke-width="5.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="cards" viewBox="0 0 100 80">
+      <rect x="8" y="40" width="76" height="30" rx="3" fill="#fff" stroke="#17150F" stroke-width="4" transform="rotate(-6 46 55)"/>
+      <rect x="14" y="30" width="76" height="30" rx="3" fill="#fff" stroke="#17150F" stroke-width="4" transform="rotate(3 52 45)"/>
+      <rect x="10" y="18" width="76" height="30" rx="3" fill="#FFF9EC" stroke="#17150F" stroke-width="4"/>
+      <path d="M20 28h40M20 36h30" stroke="#17150F" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="guy" viewBox="0 0 20 20">
+      <circle cx="10" cy="6.2" r="3.6" fill="currentColor"/>
+      <path d="M3 18.6a7 7 0 0 1 14 0Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="bg-field" viewBox="0 0 400 300" preserveAspectRatio="none">
+      <rect width="400" height="300" fill="#EAF6FC"/>
+      <circle cx="344" cy="46" r="30" fill="#FDE74C" stroke="#17150F" stroke-width="4"/>
+      <path d="M0 196q90-22 200 0t200-10v114H0Z" fill="#4CB944" stroke="#17150F" stroke-width="4"/>
+    </symbol>
+    <symbol id="bg-lab" viewBox="0 0 400 300" preserveAspectRatio="none">
+      <rect width="400" height="300" fill="#F4F1E6"/>
+      <path d="M0 210h400v90H0Z" fill="#E0DACA" stroke="#17150F" stroke-width="4"/>
+      <path d="M40 60h90v40H40zM270 40h90v60h-90z" fill="#EAF6FC" stroke="#17150F" stroke-width="4"/>
+    </symbol>
+    <symbol id="bg-machine" viewBox="0 0 400 300" preserveAspectRatio="none">
+      <rect width="400" height="300" fill="#EDE7F6"/>
+      <rect x="60" y="70" width="280" height="150" rx="10" fill="#9B6BD6" stroke="#17150F" stroke-width="5"/>
+      <rect x="90" y="100" width="90" height="60" rx="6" fill="#17150F"/>
+      <circle cx="240" cy="120" r="16" fill="#FDE74C" stroke="#17150F" stroke-width="4"/>
+      <circle cx="290" cy="120" r="16" fill="#4CB944" stroke="#17150F" stroke-width="4"/>
+      <rect x="230" y="160" width="80" height="16" rx="8" fill="#FFF9EC" stroke="#17150F" stroke-width="4"/>
+    </symbol>
+  </defs>
+</svg>
+
+
+<div class="sheet">
+
+  <!-- ══ HUD ══ -->
+  <div class="hud">
+    <span class="badge">Lab notebook</span>
+    <span class="track"><i id="track"></i></span>
+    <span class="found"><b id="foundN">0</b> / 6 secrets found</span>
+    <button type="button" id="huntBtn">Reveal hiding spots</button>
+  </div>
+
+  <header class="masthead">
+    <div class="issue">Adaption Labs · AutoScientist Challenge · Part 2</div>
+    <h1>The Robot Who Knew Everything</h1>
+    <p class="sub">
+      …and was completely useless anyway. A true story about teaching an AI to be genuinely
+      helpful — what we tried, what broke, and how you can do it yourself.
+    </p>
+    <span class="hint">🔍 Six links are hidden inside the drawings. Click around and find them.</span>
+  </header>
+
+  <div class="strip">
+
+    <div class="chapter"><span>Chapter 1 · The problem</span><i></i></div>
+
+    <!-- 1 -->
+    <div class="panel reveal">
+      <span class="num">1</span>
+      <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+        <use href="#bg-lab" width="400" height="300"/>
+        <use href="#bot" x="140" y="80" width="120" height="150"/>
+      </svg>
+      <div class="bub robot tl" style="top:6%;left:8%">I have read the <b>entire internet.</b> Ask me anything!</div>
+      <div class="cap bl">Meet the robot. Very clever. Very confident.</div>
+      <button class="spot" data-secret="0" style="top:34%;left:44%" aria-label="Hidden secret"></button>
+    </div>
+
+    <!-- 2 -->
+    <div class="panel reveal">
+      <span class="num">2</span>
+      <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+        <use href="#bg-field" width="400" height="300"/>
+        <use href="#farmer" x="42" y="120" width="110" height="150"/>
+        <use href="#bot" x="250" y="130" width="100" height="130"/>
+      </svg>
+      <div class="bub tl" style="top:5%;left:5%">My rice has stem borer. What do I do?</div>
+      <div class="cap brt">So a real farmer asked it a real question.</div>
+    </div>
+
+    <!-- 3 -->
+    <div class="panel wide short reveal">
+      <span class="num">3</span>
+      <svg class="scene" viewBox="0 0 800 350" preserveAspectRatio="xMidYMid slice">
+        <rect width="800" height="350" fill="#EAF6FC"/>
+        <use href="#bot" x="60" y="80" width="130" height="170"/>
+        <use href="#farmer" x="640" y="110" width="110" height="150"/>
+      </svg>
+      <div class="bub robot wall" style="top:8%;left:24%;max-width:48%">
+        Stem borer management in rice is a <b>multifaceted challenge</b> that benefits from an integrated
+        approach. It is worth noting that several species may be involved, and correct identification is an
+        important first step. Cultural practices, including adjusting planting dates, managing water levels,
+        and the careful removal of crop residues, can all contribute meaningfully to reducing pest pressure
+        over time. Biological controls may also play a valuable role within a well-balanced system. Chemical
+        intervention should generally be considered only after monitoring indicates that economic thresholds
+        have been exceeded…
+      </div>
+      <div class="bub think" style="bottom:10%;right:3%;max-width:26%">…so what do I actually <b>do?</b></div>
+    </div>
+
+
+    <div class="chapter"><span>Chapter 2 · What adaptation actually is</span><i></i></div>
+
+    <!-- 4 -->
+    <div class="panel reveal">
+      <span class="num">4</span>
+      <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+        <use href="#bg-lab" width="400" height="300"/>
+        <use href="#flam" x="30" y="110" width="130" height="175"/>
+        <use href="#bot" x="250" y="140" width="100" height="130"/>
+      </svg>
+      <div class="bub flam tl" style="top:5%;left:6%">The robot isn't stupid. It just <b>never worked on a farm.</b></div>
+      <div class="cap brt">Enter the scientist.</div>
+    </div>
+
+    <!-- 5 -->
+    <div class="panel reveal">
+      <span class="num">5</span>
+      <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+        <use href="#bg-lab" width="400" height="300"/>
+        <use href="#flam" x="20" y="120" width="120" height="160"/>
+        <use href="#cards" x="150" y="120" width="110" height="88"/>
+        <use href="#bot" x="270" y="140" width="100" height="130"/>
+      </svg>
+      <div class="bub flam tl" style="top:4%;left:5%;max-width:62%">
+        So we hand it <b>1,913 real answers from real farmers</b> and let it study.
+        That's it. <b>That's adaptation.</b>
+      </div>
+      <div class="cap bl">Same robot. Better homework.</div>
+      <button class="spot" data-secret="1" style="top:40%;left:38%" aria-label="Hidden secret"></button>
+    </div>
+
+    <!-- the machine -->
+    <div class="box reveal">
+      <p class="lead">So what is AutoScientist?</p>
+      <p class="lead-sub">It's the machine that does the studying for you. Four steps, and it runs itself.</p>
+      <div class="panel short" style="box-shadow:none;margin-bottom:1rem">
+        <svg class="scene" viewBox="0 0 800 350" preserveAspectRatio="xMidYMid slice">
+          <use href="#bg-machine" width="800" height="350" transform="scale(2,1.17)"/>
+          <use href="#cards" x="40" y="120" width="120" height="96"/>
+          <use href="#bot" x="640" y="90" width="120" height="160"/>
+        </svg>
+        <div class="cap bl">Data goes in one end. A smarter robot comes out the other.</div>
+        <button class="spot" data-secret="2" style="top:30%;left:46%" aria-label="Hidden secret"></button>
+      </div>
+      <div class="machine">
+        <div class="cog"><span class="n">1</span><h4>You bring data</h4>
+          <p>A spreadsheet of questions and answers about your subject. Real ones.</p></div>
+        <div class="cog"><span class="n">2</span><h4>It cleans them</h4>
+          <p>Adaptive Data removes duplicates and junk, and grades the quality.</p></div>
+        <div class="cog"><span class="n">3</span><h4>It trains a model</h4>
+          <p>AutoScientist picks a base model and teaches it your answers. Free compute.</p></div>
+        <div class="cog"><span class="n">4</span><h4>It marks its own work</h4>
+          <p>Your new model is tested against the one it started from, on questions neither has seen.</p></div>
+      </div>
+    </div>
+
+
+    <div class="chapter"><span>Chapter 3 · The choice that decided everything</span><i></i></div>
+
+    <div class="box reveal">
+      <p class="lead">Which answers do we feed it?</p>
+      <p class="lead-sub">We had two piles. Pick one — this is the real fork in the road.</p>
+
+      <div class="piles">
+        <button class="pile fancy" type="button" id="pileA">
+          <span class="grade">A</span>
+          <h4>The polished pile</h4>
+          <p>Long, thorough, beautifully written. The computer graded these <b>A</b> for quality.</p>
+          <div class="sample">"Stem borer management benefits from an integrated approach. It is worth noting that several species may be involved…"</div>
+        </button>
+        <button class="pile plain" type="button" id="pileB">
+          <span class="grade">D</span>
+          <h4>The plain pile</h4>
+          <p>Short, blunt, written by farmers in a hurry. The computer graded these <b>D</b>.</p>
+          <div class="sample">"Cut and burn the stubble. Release Trichogramma weekly from day 30. Spray only if dead hearts pass 10%."</div>
+        </button>
+      </div>
+
+      <div class="outcome" id="outA" hidden>
+        <p class="verdict" style="color:#e03131">Same choice we made. It lost.</p>
+        <p>We picked the beautiful pile too — better grade, so surely better, right? The robot learned to
+          write long, careful, impressive answers, and on the real test it <b>lost to the robot we started
+          with.</b> We repeated that mistake <b>six times</b> before we stopped trusting the grade.</p>
+        <button class="again" type="button" data-again>Try the other pile</button>
+      </div>
+      <div class="outcome" id="outB" hidden>
+        <p class="verdict" style="color:#2f9e44">You just skipped six weeks of our mistakes.</p>
+        <p>You picked the pile with the <b>worse grade</b> — and you were right. We didn't. The farmer
+          doesn't want an essay. The farmer wants to know what to do before lunch.</p>
+        <button class="again" type="button" data-again>See what the polished pile did</button>
+      </div>
+    </div>
+
+    <!-- 6 -->
+    <div class="panel reveal">
+      <span class="num">6</span>
+      <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+        <use href="#bg-lab" width="400" height="300"/>
+        <use href="#flam" x="130" y="100" width="140" height="185"/>
+      </svg>
+      <div class="sfx" style="top:8%;right:6%">Six<br>times!</div>
+      <div class="cap bl">We spent six weeks asking it about office politics. It already knew office politics.</div>
+      <button class="spot" data-secret="3" style="top:52%;left:14%" aria-label="Hidden secret"></button>
+    </div>
+
+    <!-- 7 -->
+    <div class="panel reveal">
+      <span class="num">7</span>
+      <svg class="scene" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+        <use href="#bg-field" width="400" height="300"/>
+        <use href="#flam" x="24" y="110" width="130" height="175"/>
+        <use href="#bot" x="260" y="130" width="105" height="140"/>
+      </svg>
+      <div class="bub flam tl" style="top:4%;left:5%;max-width:60%">
+        New rule: only teach it things it's <b>genuinely bad at.</b> It knows office politics.
+        It does <b>not</b> know rice.
+      </div>
+      <div class="cap brt">The pivot that changed everything.</div>
+    </div>
+
+
+    <div class="chapter"><span>Chapter 4 · The test</span><i></i></div>
+
+    <div class="box reveal" id="test">
+      <p class="lead">100 questions it had never seen</p>
+      <p class="lead-sub">
+        This is the bit that makes it science. Adaption keeps a private set of questions.
+        Old robot and new robot each answer. The better answer wins the round. Nobody can cheat,
+        because nobody can study for a test they've never seen.
+      </p>
+
+      <div class="scoreline">
+        <div class="side old"><div class="n" id="nOld">100</div><div class="who">picked the OLD robot</div></div>
+        <div class="vs">VS</div>
+        <div class="side new"><div class="n" id="nNew">0</div><div class="who">picked the NEW robot</div></div>
+      </div>
+
+      <div class="crowd" id="crowd" aria-hidden="true"></div>
+      <p class="say" id="say">Press the button and watch 100 people choose.</p>
+      <button class="go" type="button" id="goBtn">Judge them!</button>
+    </div>
+
+    <!-- 8 -->
+    <div class="panel wide short reveal">
+      <span class="num">8</span>
+      <svg class="scene" viewBox="0 0 800 350" preserveAspectRatio="xMidYMid slice">
+        <rect width="800" height="350" fill="#EAF6FC"/>
+        <circle cx="700" cy="60" r="34" fill="#FDE74C" stroke="#17150F" stroke-width="4"/>
+        <path d="M0 230q180-26 400 0t400-12v132H0Z" fill="#4CB944" stroke="#17150F" stroke-width="4"/>
+        <use href="#farmer" x="70" y="150" width="120" height="165"/>
+        <use href="#bot" x="330" y="150" width="120" height="160"/>
+        <use href="#flam" x="600" y="140" width="130" height="175"/>
+      </svg>
+      <div class="bub tl" style="top:8%;left:3%;max-width:26%">THAT one. I can do that <b>today.</b></div>
+      <div class="sfx" style="top:6%;left:44%;color:#4CB944">82 to 19!</div>
+      <button class="spot" data-secret="4" style="top:44%;left:44%" aria-label="Hidden secret"></button>
+    </div>
+
+    <div class="moral reveal">
+      <div class="k">The moral</div>
+      <p>Short answers <span class="g">aren't magic.</span> They only win when the robot
+         <span class="g">was already bad at the subject.</span> You need both.</p>
+    </div>
+
+
+    <div class="chapter"><span>Chapter 5 · Your turn</span><i></i></div>
+
+    <div class="box reveal">
+      <p class="lead">How to do this yourself</p>
+      <p class="lead-sub">About an hour, on a free account. Here is the whole recipe, no secrets held back.</p>
+      <div class="machine">
+        <div class="cog"><span class="n">1</span><h4>Pick a weak spot</h4>
+          <p>A subject big AIs are genuinely bad at. Farming worked. Office advice did not.</p></div>
+        <div class="cog"><span class="n">2</span><h4>Find real answers</h4>
+          <p>Written by actual practitioners, and openly licensed so you can republish them.</p></div>
+        <div class="cog"><span class="n">3</span><h4>Keep them short</h4>
+          <p>Use the original wording. Skip the polished rewrite — that's the trap.</p></div>
+        <div class="cog"><span class="n">4</span><h4>Let it pick a big model</h4>
+          <p>Choose "all sizes" so it can reach the 70B. A small model can't show the gap.</p></div>
+      </div>
+      <p style="margin:1rem 0 0;font-size:.9rem;color:#5d564a">
+        Why bother? Because a model that fits your world beats a bigger one that doesn't — and this
+        cost us nothing but time. That is the whole argument, tested ten times.
+      </p>
+      <button class="spot" data-secret="5" style="position:relative;display:block;margin:1rem auto 0;width:3rem;background:rgba(253,231,76,.25);box-shadow:0 0 0 3px var(--ink) inset" aria-label="Hidden secret"></button>
+    </div>
+
+  </div><!-- /strip -->
+
+
+  <!-- ══ notebook ══ -->
+  <div class="notebook reveal">
+    <h3>Your lab notebook</h3>
+    <p class="nsub">Everything you found hidden in the drawings. Six in total.</p>
+    <ul class="nlist" id="nlist"></ul>
+  </div>
+
+
+  <!-- ══ back matter ══ -->
+  <div class="backmatter">
+    <h2 class="bm-title">The boring page at the back, for people who want proof</h2>
+    <p style="font-size:.88rem;max-width:44rem;margin:0 0 .9rem;color:var(--shell-muted)">
+      Every experiment we ran. "Score" is how many of 100 unseen questions went to the retrained robot
+      instead of the one it started from. Above 50 means we helped. Below 50 means we made it worse.
+    </p>
+    <div class="facts">
+      <table>
+        <thead><tr><th>#</th><th>Subject</th><th>Answers</th><th>Score</th><th>What happened</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Workplace advice</td><td>long</td><td class="m down">33 / 66</td><td>much worse</td></tr>
+          <tr><td>2</td><td>Workplace advice</td><td>long</td><td class="m down">45 / 55</td><td>worse</td></tr>
+          <tr><td>3</td><td>Workplace advice</td><td>long</td><td class="m down">42 / 58</td><td>worse</td></tr>
+          <tr><td>4</td><td>Workplace advice</td><td>short</td><td class="m down">37 / 63</td><td>worse — this surprised us</td></tr>
+          <tr><td>5</td><td>Employment law</td><td>short</td><td class="m flat">51 / 50</td><td>dead heat</td></tr>
+          <tr><td>6</td><td>Farming</td><td>long</td><td class="m down">45 / 55</td><td>worse</td></tr>
+          <tr><td>7</td><td>Farming</td><td>short</td><td class="m up">82 / 19</td><td><b>won big</b></td></tr>
+          <tr><td>8</td><td>Farming</td><td>short</td><td class="m up">72 / 28</td><td>won again</td></tr>
+          <tr><td>9</td><td>Farming</td><td>short</td><td class="m up">71 / 29</td><td>won a third time</td></tr>
+          <tr><td>10</td><td>Chemistry</td><td>long</td><td class="m up">60 / 40</td><td>won, but wordy</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="smallprint">
+      The winning robot is Llama-3.3-70B, retrained with AutoScientist on 1,913 real farming questions
+      and answers from KisanVaani (Apache-2.0). Scores are Adaption Labs' own held-out category tests —
+      we never saw those questions. The long and short answers in panels 3 and in the pile chooser are
+      written examples of the two styles, not transcripts. Two further workplace attempts are missing
+      from the table because they never produced a score. Next experiment: shorten the chemistry answers
+      and see whether 60 climbs toward 80. Untested — we would love to be beaten to it.
+    </p>
+
+    <div class="links">
+      <a href="https://huggingface.co/datasets/flamiinngo/agronomy-qa-agriculture"><b>Hugging Face</b>The farming dataset →</a>
+      <a href="https://huggingface.co/flamiinngo/agronomy-llama-3.3-70b"><b>Hugging Face</b>The trained robot →</a>
+      <a href="https://www.kaggle.com/datasets/flamiinngo/agronomy-qa-agriculture"><b>Kaggle</b>The farming dataset →</a>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ discovery popup ══ -->
+<div class="pop" id="pop" role="dialog" aria-live="polite" aria-label="Secret found">
+  <button class="x" type="button" id="popX" aria-label="Close">✕</button>
+  <div class="k" id="popK">Secret 1 of 6</div>
+  <h4 id="popT">—</h4>
+  <p id="popP">—</p>
+  <a id="popA" href="#">Open →</a>
+</div>
+
+
+<script>
+(function(){
+  "use strict";
+  var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ══ hidden secrets ══ */
+  var SECRETS=[
+    { t:"The robot itself",
+      p:"Llama-3.3-70B — the model we started from, and the one we beat. It's free for anyone to download.",
+      href:"https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct", label:"See the base model →" },
+    { t:"The 1,913 answers",
+      p:"The actual farming questions and answers we trained on, cleaned and released under Apache-2.0.",
+      href:"https://huggingface.co/datasets/flamiinngo/agronomy-qa-agriculture", label:"Open the dataset →" },
+    { t:"The machine",
+      p:"AutoScientist is Adaption Labs' tool. It co-optimises your data and the training recipe until the model converges. Free compute during the challenge.",
+      href:"https://www.adaptionlabs.com/", label:"Visit Adaption Labs →" },
+    { t:"Where the answers came from",
+      p:"KisanVaani collected 22,615 real farming questions from forums and extension services. We filtered them to 1,913 substantive ones.",
+      href:"https://huggingface.co/datasets/KisanVaani/agriculture-qa-english-only", label:"See the original source →" },
+    { t:"The trained robot",
+      p:"Our finished model — the one that wins 82 to 19. Weights are public on Hugging Face and Kaggle.",
+      href:"https://huggingface.co/flamiinngo/agronomy-llama-3.3-70b", label:"Download the weights →" },
+    { t:"You made it to the end",
+      p:"Here's the same story with every number, every failed run and the exact recipe, laid out properly.",
+      href:"https://www.kaggle.com/datasets/flamiinngo/agronomy-qa-agriculture", label:"Open on Kaggle →" }
+  ];
+
+  var found=[], pop=document.getElementById("pop"),
+      popK=document.getElementById("popK"), popT=document.getElementById("popT"),
+      popP=document.getElementById("popP"), popA=document.getElementById("popA"),
+      popX=document.getElementById("popX"),
+      foundN=document.getElementById("foundN"), track=document.getElementById("track"),
+      nlist=document.getElementById("nlist"), huntBtn=document.getElementById("huntBtn");
+
+  function drawList(){
+    nlist.innerHTML="";
+    SECRETS.forEach(function(s,i){
+      var got=found.indexOf(i)>=0, li=document.createElement("li");
+      li.className=got?"":"locked";
+      li.innerHTML='<span class="tick">'+(got?"✓":"?")+'</span>'+
+        '<span>'+(got?"<b>"+s.t+"</b><br>"+s.p:"Still hidden somewhere in the comic…")+'</span>'+
+        (got?'<a href="'+s.href+'">open →</a>':'<span></span>');
+      nlist.appendChild(li);
+    });
+  }
+
+  var popTimer=null;
+  function showPop(i){
+    var s=SECRETS[i];
+    popK.textContent="Secret "+found.length+" of 6";
+    popT.textContent=s.t; popP.textContent=s.p;
+    popA.href=s.href; popA.textContent=s.label;
+    pop.classList.add("show");
+    if(popTimer) clearTimeout(popTimer);
+    popTimer=setTimeout(function(){ pop.classList.remove("show"); }, 9000);
+  }
+  popX.addEventListener("click", function(){ pop.classList.remove("show"); });
+
+  Array.prototype.slice.call(document.querySelectorAll(".spot")).forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var i=Number(btn.dataset.secret);
+      if(found.indexOf(i)>=0){ showPop(i); return; }
+      found.push(i);
+      btn.classList.add("got");
+      foundN.textContent=String(found.length);
+      track.style.width=(found.length/6*100)+"%";
+      drawList(); showPop(i);
+      if(found.length===6){
+        popK.textContent="All six found!";
+      }
+    });
+  });
+  drawList();
+
+  huntBtn.addEventListener("click", function(){
+    var on=document.body.classList.toggle("hunting");
+    huntBtn.textContent = on ? "Hide the spots again" : "Reveal hiding spots";
+  });
+
+  /* ══ the pile choice ══ */
+  var pileA=document.getElementById("pileA"), pileB=document.getElementById("pileB"),
+      outA=document.getElementById("outA"), outB=document.getElementById("outB");
+  function choose(w){
+    outA.hidden = w!=="A"; outB.hidden = w!=="B";
+    pileA.disabled = w==="B"; pileB.disabled = w==="A";
+  }
+  pileA.addEventListener("click", function(){ choose("A"); });
+  pileB.addEventListener("click", function(){ choose("B"); });
+  Array.prototype.slice.call(document.querySelectorAll("[data-again]")).forEach(function(b){
+    b.addEventListener("click", function(){ choose(outA.hidden ? "A" : "B"); });
+  });
+
+  /* ══ the crowd ══ */
+  var crowd=document.getElementById("crowd"), g="";
+  for(var i=0;i<100;i++) g+='<svg class="guy" viewBox="0 0 20 20" aria-hidden="true"><use href="#guy"/></svg>';
+  crowd.innerHTML=g;
+  var guys=Array.prototype.slice.call(crowd.querySelectorAll(".guy"));
+  var order=guys.map(function(_,k){return k;});
+  for(var s=order.length-1;s>0;s--){
+    var r=Math.floor(Math.random()*(s+1)), t=order[s]; order[s]=order[r]; order[r]=t;
+  }
+  var nOld=document.getElementById("nOld"), nNew=document.getElementById("nNew"),
+      say=document.getElementById("say"), goBtn=document.getElementById("goBtn"),
+      test=document.getElementById("test"), judged=false, TARGET=82;
+  var DONE="<b>82 out of 100 chose the new robot.</b> Same robot as before, same size. "+
+           "The only thing that changed is what we gave it to study.";
+
+  function judge(){
+    if(judged) return; judged=true;
+    goBtn.disabled=true; goBtn.textContent="Judged!";
+    var chosen=order.slice(0,TARGET);
+    if(reduced){
+      chosen.forEach(function(i){ guys[i].classList.add("moved"); });
+      nNew.textContent="82"; nOld.textContent="19"; say.innerHTML=DONE; return;
+    }
+    chosen.forEach(function(idx,k){
+      setTimeout(function(){ guys[idx].classList.add("moved"); }, k*18);
+    });
+    var c=0, tick=setInterval(function(){
+      c++; nNew.textContent=String(c); nOld.textContent=String(Math.max(19,100-c));
+      if(c>=TARGET){ clearInterval(tick); nOld.textContent="19"; say.innerHTML=DONE; }
+    },18);
+  }
+  goBtn.addEventListener("click", judge);
+
+  /* ══ reveals ══ */
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+    },{threshold:.12, rootMargin:"0px 0px -6% 0px"});
+    document.querySelectorAll(".reveal").forEach(function(el){ io.observe(el); });
+    var tio=new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ setTimeout(judge,600); tio.disconnect(); } });
+    },{threshold:.35});
+    tio.observe(test);
+  } else {
+    document.querySelectorAll(".reveal").forEach(function(el){ el.classList.add("in"); });
+  }
+})();
+</script>

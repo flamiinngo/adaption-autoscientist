@@ -1,0 +1,6 @@
+*.7z
+*.tgz
+Posts.xml
+*.parquet
+__pycache__/
+*.pyc

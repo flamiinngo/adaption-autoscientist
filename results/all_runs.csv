@@ -1,0 +1,11 @@
+run,domain,base_model,answer_style,base_score,adapted_score,margin,verdict,note
+1,HR,gpt-oss-120B,long,66,33,-33,lost,"first attempt; biggest model, most polished data"
+2,HR,Qwen3.5-0.8B,long,55,45,-10,lost,"smaller base, same verbose style"
+3,HR,Qwen3.5-0.8B,long,58,42,-16,lost,repeat; confirmed it was not noise
+4,HR,Qwen3.5-0.8B,short,63,37,-26,hypothesis refuted,short answers alone did NOT rescue a strong-base domain
+5,Employment law,Mistral-7B,short,50,51,1,dead heat,first non-negative result; real upvoted answers
+6,Agriculture,Llama-3.2-3B,long,55,45,-10,lost,"right domain, wrong answer style"
+7,Agriculture,Llama-3.3-70B,short,19,82,63,WON,the breakthrough
+8,Agriculture,Llama-3.3-70B,short,28,72,44,reproduced,"same recipe, second run"
+9,Agriculture,Llama-3.3-70B,short,29,71,42,reproduced,"same recipe, third run"
+10,Science (chemistry),Mixtral-8x7B,long,40,60,20,won,won despite verbose answers; smaller margin
