@@ -22,8 +22,8 @@ answer takes the round. Reproduced three times in agriculture, so the effect is 
 
 ## The finding
 
-> **Concise training answers beat polished ones — but only in domains where the base model is
-> already weak. Neither condition wins alone. Together they were worth 63 points.**
+> **Concise training answers beat polished ones — but only in subjects where the model still
+> has room to learn. Neither condition wins alone. Together they were worth 63 points.**
 
 This matters because the two signals point in opposite directions. Adaptive Data's quality score
 rewards long, rich, detailed answers; the held-out benchmark rewards short, direct ones.
@@ -33,8 +33,8 @@ We did not deduce this. We paid for it, one failed run at a time.
 
 |  | Long answers | Short answers |
 |---|---|---|
-| **Base already strong** (HR, law) | −33, −15, −10 | −26, +1 |
-| **Base weak** (farming, chemistry) | −10, +20 | **+63, +44, +42** |
+| **Little room to improve** (HR, law) | −33, −15, −10 | −26, +1 |
+| **Room to improve** (farming, chemistry) | −10, +20 | **+63, +44, +42** |
 
 The bottom-right cell is the only one that wins, and every run in it wins.
 
@@ -63,9 +63,11 @@ why the conclusion above has two conditions instead of one.
 
 ## The recipe that won
 
-1. **Pick a domain the base model is genuinely weak at.** Agriculture scored 19 out of 100 —
-   practical agronomy is thin on the open web. HR scored 55–66, because workplace advice is
-   everywhere, and no configuration we tried ever beat it.
+1. **Pick a subject where the model still has room to learn.** This is about how the knowledge
+   is distributed, not about the field. Practical agronomy is held by farmers and extension
+   officers and is rarely published at scale, so the base model scored 19 out of 100 and there was
+   a great deal to add. Workplace advice is written up everywhere, so the base already scored
+   55–66 and no configuration we tried improved on it. Check the base model's score first.
 2. **Use real answers written by practitioners.** Every synthetic or LLM-polished set we built
    lost. [`agriculture_dataset.csv`](datasets/agriculture/agriculture_dataset.csv) is 1,914 rows
    filtered from KisanVaani's 22,615 real farming Q&A.
