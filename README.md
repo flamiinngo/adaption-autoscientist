@@ -5,6 +5,10 @@
 Built for the [Adaption Labs AutoScientist Challenge](https://www.adaptionlabs.com/), Part 2.
 Categories entered: **Agriculture** and **Science**.
 
+📖 **The full write-up, including the six runs that failed and a walkthrough if you want to try
+this yourself:** [Adaptation in practice: ten experiments, six failures, and the one variable that
+decided it](https://medium.com/@Flamiinngo/adaptation-in-practice-ten-experiments-six-failures-and-the-one-variable-that-decided-it-18fe22dd34e1)
+
 ---
 
 ## The headline
